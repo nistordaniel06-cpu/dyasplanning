@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Activity,
+  Activity, Banknote,
   BarChart3, Bell, CalendarDays, Car, CalendarRange, ClipboardCheck, Clock, Hammer, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, LifeBuoy, ShieldCheck, Sun, User, Users, X, CheckCheck,
 } from "lucide-react";
 import { UnreadProvider, useUnread } from "@/lib/unread";
@@ -32,6 +32,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/angajati", label: "Angajați", icon: Users },
   { href: "/pontaje", label: "Pontaje", icon: ClipboardCheck },
   { href: "/validare", label: "Validare zi", icon: CheckCheck },
+  { href: "/avansuri", label: "Avansuri", icon: Banknote },
   { href: "/rapoarte", label: "Rapoarte", icon: BarChart3 },
   { href: "/masini", label: "Mașini", icon: Car },
   { href: "/utilizare", label: "Utilizare", icon: Activity },
@@ -42,6 +43,7 @@ const EMPLOYEE_NAV: NavItem[] = [
   { href: "/program", label: "Program", icon: CalendarDays },
   { href: "/chat", label: "Chat", icon: MessageCircle },
   { href: "/pontaj", label: "Pontaj", icon: Clock },
+  { href: "/avans", label: "Avans", icon: Banknote },
   { href: "/profil", label: "Profil", icon: User },
 ];
 const LEADER_NAV: NavItem[] = [
@@ -52,6 +54,7 @@ const LEADER_NAV: NavItem[] = [
   { href: "/chat", label: "Chat", icon: MessageCircle },
   { href: "/pontaj", label: "Pontaj", icon: Clock },
   { href: "/program", label: "Programul meu", icon: CalendarDays },
+  { href: "/avans", label: "Avans", icon: Banknote },
   { href: "/profil", label: "Profil", icon: User },
 ];
 

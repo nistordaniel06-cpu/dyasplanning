@@ -108,6 +108,17 @@ function Setari() {
         </div>
       </Card>
 
+      <Card title="💶 Moneda pentru avansuri">
+        <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
+          <span className="sm:flex-1">În ce monedă cer angajații avansul din salariu.</span>
+          <Select className="w-auto" value={company?.currency ?? "lei"} aria-label="Moneda"
+            onChange={async (e) => { const c = e.target.value; if (await run(() => supabase().from("companies").update({ currency: c }).eq("id", company!.id), `Moneda pentru avansuri: ${c}.`)) await reload(); }}>
+            <option value="lei">lei (RON)</option>
+            <option value="EUR">euro (EUR)</option>
+          </Select>
+        </div>
+      </Card>
+
       <Card title="⛽ Verifică combustibilul">
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 h-5 w-5 accent-orange-600" checked={fuel}

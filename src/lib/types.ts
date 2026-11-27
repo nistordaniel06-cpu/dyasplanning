@@ -8,6 +8,7 @@ export type AbsenceType = "concediu" | "medical" | "absent" | "alt_motiv";
 export interface Company {
   id: string;
   fuel_reminders?: boolean;
+  currency?: Currency;
   name: string;
   timezone: string;
   travel_buffer_minutes: number;
@@ -246,5 +247,21 @@ export interface CompanyUser {
   employee_id: string | null;
   display_name: string | null;
   email: string | null;
+  created_at: string;
+}
+
+export type Currency = "lei" | "EUR";
+export type AdvanceStatus = "in_asteptare" | "aprobat" | "refuzat" | "anulat";
+export interface SalaryAdvance {
+  id: string;
+  company_id: string;
+  employee_id: string;
+  amount: number | string;
+  currency: Currency;
+  reason: string | null;
+  status: AdvanceStatus;
+  admin_note: string | null;
+  decided_by_name: string | null;
+  decided_at: string | null;
   created_at: string;
 }
