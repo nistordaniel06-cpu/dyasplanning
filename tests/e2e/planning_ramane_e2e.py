@@ -1,0 +1,35 @@
+import re, json, subprocess
+from playwright.sync_api import sync_playwright, expect
+B="http://localhost:3000"; probs=[]
+def ok(m): print("✓", m, flush=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=__import__("os").environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"])
+    def ctx(w=390,h=844,mobile=True):
+        c=b.new_context(viewport={"width":w,"height":h}, is_mobile=mobile, has_touch=mobile, locale="ro-RO", timezone_id="Europe/Bucharest")
+        c.add_init_script("try{localStorage.getItem('dyas.loc')||localStorage.setItem('dyas.loc','no:'+Date.now());localStorage.getItem('dyas.push')||localStorage.setItem('dyas.push','no:'+Date.now())}catch(e){}"); pg=c.new_page(); pg.set_default_timeout(15000)
+        pg.on("pageerror", lambda e: probs.append(f"pageerror {e}"))
+        pg.on("console", lambda m: m.type=="error" and not re.search(r"WebSocket|realtime|Failed to load resource", m.text) and probs.append(m.text))
+        return pg
+    def sql(q): return subprocess.run(["psql","-h","/tmp","-p","5433","-U","postgres","-d","dyas_e2e","-qtAc",q], check=True, capture_output=True, text=True).stdout.strip()
+    a=ctx(1280,900,False)
+    a.goto(B+"/firma-noua-5lo4x0")
+    a.get_by_label("Email").fill("patron@firma.ro"); a.get_by_label("Parolă").fill("parola1234"); a.get_by_role("button", name="Creează cont").click()
+    a.wait_for_url(re.compile("/onboarding")); a.get_by_role("tab", name="Înființez firma").click()
+    a.get_by_label("Numele firmei").fill("Construct Test SRL"); a.get_by_label("Numele tău").fill("Dan Patron"); a.get_by_role("button", name="Creează firma").click()
+    a.wait_for_url(re.compile("/dashboard"))
+    a.goto(B+"/angajati"); a.get_by_role("button", name="Adaugă angajat").first.click()
+    d=a.get_by_role("dialog"); d.get_by_label("Nume și prenume").fill("Ion Pop"); d.get_by_label(re.compile("^Telefon")).fill("0722 111 222")
+    d.get_by_role("button", name="Adaugă angajat").click(); expect(d).to_be_hidden()
+    a.goto(B+"/lucrari?nou=1"); d=a.get_by_role("dialog"); d.get_by_label("Nume lucrare").fill("Vila Otopeni"); d.get_by_label("Status").select_option("in_desfasurare")
+    d.get_by_role("button", name="Adaugă lucrare").click(); a.wait_for_url(re.compile("/lucrari/"))
+    a.goto(B+"/planning"); a.get_by_role("button", name="Înainte").click(); a.get_by_role("button", name="Înainte").click()
+    a.wait_for_url(re.compile(r"date=")); week=re.search(r"date=(\d{4}-\d{2}-\d{2})", a.url).group(1)
+    a.get_by_role("link", name=re.compile(r"^Alocă la Vila Otopeni")).first.click(); a.wait_for_url(re.compile("/planning/aloca"))
+    day=re.search(r"date=(\d{4}-\d{2}-\d{2})", a.url).group(1)
+    a.locator("button[aria-pressed]").filter(has_text="Ion Pop").click()
+    a.get_by_role("button", name="Salvează alocările").click(); expect(a.get_by_role("heading", name="Alocări salvate")).to_be_visible()
+    a.get_by_role("link", name="Vezi în planning").click(); a.wait_for_url(re.compile(r"/planning\?date="+day))
+    expect(a.get_by_role("button", name=re.compile("Ion Pop")).first).to_be_visible()
+    a.screenshot(path="shots/planning_ramane.png"); ok(f"după alocare rămâne în săptămâna aleasă ({day}, nu azi)")
+    a.goto(B+"/planning"); a.wait_for_url(re.compile(r"date=")); import datetime; assert datetime.date.today().isoformat() in a.url; ok("meniul Planning deschide tot ziua de azi")
+    print("PROBLEME:", probs or "niciuna"); b.close(); print("PLANNING E2E COMPLET")

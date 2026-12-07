@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Copy, Filter, MapPin, Plus } from "lucide-react";
 import { RequireRole } from "@/components/shell";
 import { AssignmentEditor, type PlanningRefs } from "@/components/AssignmentEditor";
@@ -24,19 +25,28 @@ import type { Assignment, Employee, Project } from "@/lib/types";
 type View = "zi" | "saptamana" | "luna";
 
 export default function PlanningPage() {
-  return <RequireRole roles={["admin", "sef_echipa"]}><Planning /></RequireRole>;
+  return <RequireRole roles={["admin", "sef_echipa"]}><Suspense fallback={null}><Planning /></Suspense></RequireRole>;
 }
 
 function Planning() {
   const { tz, company, role } = useSession();
   const readOnly = role !== "admin"; // șeful de echipă vede tot planningul, dar nu modifică
-  const [view, setView] = useState<View>("saptamana");
+  // ziua și vederea stau în adresă (?date=…&view=…), ca după „Alocă angajați” să revii exact în săptămâna lucrată
+  const params = useSearchParams();
+  const [view, setView] = useState<View>(() => { const v = params.get("view"); return v === "zi" || v === "luna" ? v : "saptamana"; });
   const [layout, setLayoutState] = useState<"lucrari" | "angajati">("lucrari");
   useEffect(() => {
     try { const v = localStorage.getItem("dyas.planning.layout"); if (v === "angajati" || v === "lucrari") setLayoutState(v); } catch { /* fără stocare */ }
   }, []);
   const setLayout = (v: "lucrari" | "angajati") => { setLayoutState(v); try { localStorage.setItem("dyas.planning.layout", v); } catch { /* ignoră */ } };
-  const [date, setDate] = useState(() => todayIn(tz));
+  const [date, setDate] = useState(() => { const d = params.get("date"); return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : todayIn(tz); });
+  useEffect(() => {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set("date", date); u.searchParams.set("view", view);
+      window.history.replaceState(window.history.state, "", u.pathname + u.search);
+    } catch { /* ignoră */ }
+  }, [date, view]);
   const [fEmployee, setFEmployee] = useState("");
   const [fTeam, setFTeam] = useState("");
   const [fProject, setFProject] = useState("");
@@ -125,7 +135,7 @@ function Planning() {
       <PageHeader title="Planning" subtitle={company?.name}
         actions={readOnly ? <Badge tone="blue">Doar vizualizare</Badge> : <>
           {view !== "luna" && <Button onClick={() => setCopyOpen(true)}><Copy className="h-4 w-4" /> Copiază {view === "zi" ? "ziua" : "săptămâna"}</Button>}
-          <Link href={`/planning/aloca?date=${view === "zi" ? date : todayIn(tz) > from ? todayIn(tz) : from}`}>
+          <Link href={`/planning/aloca?date=${view === "zi" ? date : todayIn(tz) > from ? todayIn(tz) : from}&view=${view}`}>
             <Button variant="primary"><Plus className="h-4 w-4" /> Alocă angajați</Button>
           </Link>
         </>} />

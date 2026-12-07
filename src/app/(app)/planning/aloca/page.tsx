@@ -43,6 +43,9 @@ function Aloca() {
   const [commonTouched, setCommonTouched] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [until, setUntil] = useState(addDays(params.get("date") ?? todayIn(tz), 4));
+  // înapoi în planning, în săptămâna (sau ziua / luna) în care tocmai s-a pus programul
+  const backView = params.get("view") === "zi" || params.get("view") === "luna" ? params.get("view")! : "saptamana";
+  const backHref = `/planning?date=${date}&view=${backView}`;
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [custom, setCustom] = useState<Record<string, PerEmployee>>({});
   const [skipConflicts, setSkipConflicts] = useState(false);
@@ -161,7 +164,7 @@ function Aloca() {
         <h1 className="mt-3 text-2xl font-bold">Alocări salvate</h1>
         <p className="mt-2 text-slate-700">{done} {done === 1 ? "alocare a fost creată" : "alocări au fost create"} pentru „{project?.name}”.</p>
         <div className="mt-6 flex flex-col gap-2">
-          <Link href="/planning"><Button variant="primary" size="lg" className="w-full">Vezi în planning</Button></Link>
+          <Link href={backHref}><Button variant="primary" size="lg" className="w-full">Vezi în planning</Button></Link>
           <Button size="lg" onClick={() => { setDone(null); setSelected([]); setCustom({}); setProjectId(""); setTaskId(""); void sched.reload(); }}>Alocă altă echipă</Button>
         </div>
       </div>
@@ -182,7 +185,7 @@ function Aloca() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Alocă angajați" subtitle="Lucrare → misiune → angajați → program → verificare" actions={<Link href="/planning"><Button>Înapoi la planning</Button></Link>} />
+      <PageHeader title="Alocă angajați" subtitle="Lucrare → misiune → angajați → program → verificare" actions={<Link href={backHref}><Button>Înapoi la planning</Button></Link>} />
       <div className="space-y-4">
         {/* 1. Lucrarea */}
         <Card title={step(1, "Alege lucrarea", !!project)}>
