@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, HeartPulse, Info, Palmtree } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/session";
 import { humanError } from "@/lib/errors";
@@ -46,7 +46,7 @@ export function AssignmentEditor({ assignment, refs, onClose, onSaved }: {
   const [breakMin, setBreakMin] = useState(String(assignment.break_minutes));
   const [status, setStatus] = useState<AssignmentStatus>(assignment.status);
   const [notes, setNotes] = useState(assignment.notes ?? "");
-  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
+  const [busy, setBusy] = useState<"save" | "delete" | "concediu" | "medical" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -88,6 +88,16 @@ export function AssignmentEditor({ assignment, refs, onClose, onSaved }: {
     onSaved();
   }
 
+  // omul lipsește: nu-l ștergi din plan, îl treci în concediu / medical (alocarea se anulează automat)
+  const [absentUntil, setAbsentUntil] = useState(localDate(assignment.starts_at, tz));
+  async function markAbsent(type: "concediu" | "medical") {
+    setBusy(type); setError(null);
+    const { error } = await supabase().rpc("move_to_absence", { p_employee: assignment.employee_id, p_date: localDate(assignment.starts_at, tz), p_type: type, p_until: absentUntil });
+    setBusy(null);
+    if (error) { setError(humanError(error)); return; }
+    onSaved();
+  }
+
   const activeEmployees = refs.employees.filter((e) => e.active || e.id === assignment.employee_id);
 
   return (
@@ -105,6 +115,17 @@ export function AssignmentEditor({ assignment, refs, onClose, onSaved }: {
         </>
       )}>
       <div className="space-y-4">
+        {!confirmDelete && (
+          <div className="rounded-xl border border-violet-200 bg-violet-50 p-3">
+            <p className="text-sm font-semibold text-violet-900">Lipsește {refs.employees.find((e) => e.id === assignment.employee_id)?.full_name ?? "angajatul"}?</p>
+            <p className="text-xs text-violet-800">Nu-l șterge: trece-l în concediu sau bolnav. Alocarea se anulează și apare la absențe.</p>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <Field label="Până la (inclusiv)"><Input type="date" value={absentUntil} min={localDate(assignment.starts_at, tz)} onChange={(e) => e.target.value && setAbsentUntil(e.target.value)} className="!w-40" /></Field>
+              <Button loading={busy === "concediu"} onClick={() => markAbsent("concediu")}><Palmtree className="h-4 w-4" />Concediu</Button>
+              <Button loading={busy === "medical"} onClick={() => markAbsent("medical")}><HeartPulse className="h-4 w-4" />Bolnav</Button>
+            </div>
+          </div>
+        )}
         {confirmDelete && <Notice tone="red">Alocarea va fi ștearsă. Pontajele deja înregistrate rămân. Pentru a păstra istoricul, poți folosi statusul „Anulată”.</Notice>}
         <Field label="Angajat">
           <Select value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>

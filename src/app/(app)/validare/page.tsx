@@ -1,14 +1,16 @@
 "use client";
 // Validarea programului la final de zi: șeful de echipă (pentru echipa lui) și administratorul (pentru toți)
 // verifică orele introduse, le corectează sau le adaugă dacă lipsesc, apoi le validează.
-import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCheck, ChevronLeft, ChevronRight, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AlertTriangle, CalendarCheck, CheckCheck, ChevronLeft, ChevronRight, HeartPulse, Palmtree, Pencil, Plus, ShieldCheck } from "lucide-react";
 import { RequireRole } from "@/components/shell";
 import { Badge, Button, Empty, ErrorBox, Field, Input, Loading, Modal, Notice, PageHeader, Select, StatusBadge } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { useQuery, must } from "@/lib/useQuery";
 import { supabase } from "@/lib/supabase/client";
 import { humanError } from "@/lib/errors";
+import { tr } from "@/lib/i18n";
 import { byId, loadAbsences, loadAssignments, loadEmployees, loadProjects, loadTasks } from "@/lib/data";
 import { formatMinutes, workedMinutes } from "@/lib/hours";
 import { ABSENCE_TYPE, ENTRY_STATUS } from "@/lib/labels";
@@ -16,7 +18,7 @@ import { addDays, localTime, prettyDate, rangeUtc, shiftFromLocal, todayIn } fro
 import type { Assignment, Employee, Project, Task, TimeEntry } from "@/lib/types";
 
 export default function ValidarePage() {
-  return <RequireRole roles={["admin", "sef_echipa"]}><Validare /></RequireRole>;
+  return <RequireRole roles={["admin", "sef_echipa"]}><Suspense fallback={<Loading />}><Validare /></Suspense></RequireRole>;
 }
 
 /** E deja în regulă pentru cine validează? (admin: aprobat; șef: validat sau aprobat) */
@@ -25,7 +27,8 @@ const isDone = (e: TimeEntry, admin: boolean) => e.status === "aprobat" || (!adm
 function Validare() {
   const { tz, isAdmin } = useSession();
   const today = todayIn(tz);
-  const [date, setDate] = useState(today);
+  const params = useSearchParams();
+  const [date, setDate] = useState(() => { const d = params.get("date"); return d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : today; });
   const [showAll, setShowAll] = useState(false);
   const [form, setForm] = useState<{ employee: Employee; entry: TimeEntry | null; plan?: Assignment } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -75,6 +78,25 @@ function Validare() {
     await q.reload();
   }
 
+  async function fromPlan(employeeId: string | null, label: string) {
+    setBusy(label); setMsg(null);
+    const { data, error } = await supabase().rpc("fill_day_from_plan", { p_date: date, p_employee: employeeId });
+    setBusy(null);
+    if (error) { setMsg({ tone: "red", text: humanError(error) }); return; }
+    const n = Number(data ?? 0);
+    setMsg({ tone: "green", text: n ? `${n === 1 ? "Programul din planning a fost confirmat" : `${n} programe din planning confirmate`}${isAdmin ? " și aprobate" : ""}.` : "Nu era nimic de confirmat." });
+    await q.reload();
+  }
+  async function absent(e: Employee, type: "concediu" | "medical") {
+    if (!confirm(tr(`Treci pe ${e.full_name} ${type === "medical" ? "în concediu medical" : "în concediu"} pe ${prettyDate(date)}? Alocarea lui din ziua asta se anulează.`))) return;
+    setBusy(`${e.id}-${type}`); setMsg(null);
+    const { error } = await supabase().rpc("move_to_absence", { p_employee: e.id, p_date: date, p_type: type });
+    setBusy(null);
+    if (error) { setMsg({ tone: "red", text: humanError(error) }); return; }
+    setMsg({ tone: "green", text: `${e.full_name} e trecut ${type === "medical" ? "în concediu medical" : "în concediu"}.` });
+    await q.reload();
+  }
+
   const err = refs.error || q.error;
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -98,6 +120,11 @@ function Validare() {
             {missing.length > 0 && <Badge tone="red">{missing.length} fără ore</Badge>}
             <Button variant="primary" className="ml-auto" disabled={!pending.length} loading={busy === "all"}
               onClick={() => validate(pending.map((x) => x.id), "all")}><CheckCheck className="h-4 w-4" />Validează tot ({pending.length})</Button>
+            {missing.length > 0 && (
+              <Button className="w-full sm:w-auto" loading={busy === "plan-all"} onClick={() => fromPlan(null, "plan-all")}>
+                <CalendarCheck className="h-4 w-4" />Pune orele din planning pentru cei fără ore ({missing.length})
+              </Button>
+            )}
           </div>
           {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
           {people.length === 0 && <Empty title="Nimeni programat în această zi">Bifează „Arată și pe cei fără program” ca să adaugi ore cuiva.</Empty>}
@@ -127,6 +154,9 @@ function Validare() {
                           <div className="min-w-0 sm:flex-1">
                             <div className="font-semibold">{projects.get(x.project_id)?.name ?? "—"}</div>
                             <div className="tabular-nums text-slate-600">{localTime(x.started_at, tz)}–{localTime(x.ended_at, tz)} · pauză {x.break_minutes} min · <strong>{formatMinutes(x.worked_minutes)}</strong></div>
+                            {x.clock_started_at && x.clock_ended_at && (
+                              <div className="text-xs text-slate-500">Apăsat pe telefon: {localTime(x.clock_started_at, tz)}–{localTime(x.clock_ended_at, tz)}</div>
+                            )}
                             {x.notes && <div className="text-xs text-slate-500">{x.notes}</div>}
                             {x.status === "respins" && x.rejection_reason && <div className="text-xs text-red-700">Respins: {x.rejection_reason}</div>}
                           </div>
@@ -141,7 +171,12 @@ function Validare() {
                   )}
                   <div className="mt-2 flex flex-wrap gap-2">
                     {todo.length > 0 && <Button variant="primary" loading={busy === e.id} onClick={() => validate(todo.map((x) => x.id), e.id)}><CheckCheck className="h-4 w-4" />Corect — validează</Button>}
-                    {entries.length === 0 && plan[0] && <Button onClick={() => setForm({ employee: e, entry: null, plan: plan[0] })}><Plus className="h-4 w-4" />Adaugă după planificare</Button>}
+                    {entries.length === 0 && plan[0] && !absence && <Button variant="primary" loading={busy === `plan-${e.id}`} onClick={() => fromPlan(e.id, `plan-${e.id}`)}><CalendarCheck className="h-4 w-4" />Ore din planning</Button>}
+                    {entries.length === 0 && plan[0] && <Button onClick={() => setForm({ employee: e, entry: null, plan: plan[0] })}><Pencil className="h-4 w-4" />Alt program</Button>}
+                    {isAdmin && entries.length === 0 && !absence && plan.length > 0 && <>
+                      <Button loading={busy === `${e.id}-concediu`} onClick={() => absent(e, "concediu")}><Palmtree className="h-4 w-4" />Concediu</Button>
+                      <Button loading={busy === `${e.id}-medical`} onClick={() => absent(e, "medical")}><HeartPulse className="h-4 w-4" />Bolnav</Button>
+                    </>}
                     <Button variant="ghost" onClick={() => setForm({ employee: e, entry: null })}><Plus className="h-4 w-4" />Adaugă ore</Button>
                   </div>
                 </li>

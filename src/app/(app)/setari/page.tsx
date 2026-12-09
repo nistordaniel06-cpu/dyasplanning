@@ -108,6 +108,17 @@ function Setari() {
         </div>
       </Card>
 
+      <Card title="✅ Cererea de validare de seară">
+        <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
+          <span className="sm:flex-1">În fiecare zi, la ora aleasă, administratorul primește notificarea „Validează programul de azi”: câți au trimis orele, câte ore și cine nu are ore.</span>
+          <Select className="w-auto" value={company?.day_review_hour == null ? "" : String(company.day_review_hour)} aria-label="Ora cererii de validare"
+            onChange={async (e) => { const v = e.target.value === "" ? null : Number(e.target.value); if (await run(() => supabase().from("companies").update({ day_review_hour: v }).eq("id", company!.id), v == null ? "Cererea de validare de seară e oprită." : `Cererea de validare vine zilnic la ${String(v).padStart(2, "0")}:00.`)) await reload(); }}>
+            <option value="">Oprită</option>
+            {[15, 16, 17, 18, 19, 20, 21, 22].map((h) => <option key={h} value={h}>la {String(h).padStart(2, "0")}:00</option>)}
+          </Select>
+        </div>
+      </Card>
+
       <Card title="💶 Moneda pentru avansuri">
         <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
           <span className="sm:flex-1">În ce monedă cer angajații avansul din salariu.</span>

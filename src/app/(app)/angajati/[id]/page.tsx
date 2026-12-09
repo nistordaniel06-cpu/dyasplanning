@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowLeft, KeyRound, Pencil, Plus, Trash2, UserMinus } from "lucide-react";
+import { ArrowLeft, KeyRound, Palmtree, Pencil, Plus, Trash2, UserMinus } from "lucide-react";
 import { RequireRole } from "@/components/shell";
 import { Badge, Button, Card, ErrorBox, Field, Input, Loading, Modal, Notice, PageHeader, Select, StatusBadge, Textarea } from "@/components/ui";
 import { EmployeeForm } from "@/components/EmployeeForm";
@@ -94,6 +94,7 @@ function Angajat() {
         actions={<>
           {e.active && <Button onClick={() => setInviteOpen(true)}><KeyRound className="h-4 w-4" />{e.user_id ? "Cod nou de acces" : "Acces în aplicație"}</Button>}
           <MonthlyPdfButton employeeId={e.id} employees={[e]} />
+          {e.active && <Button onClick={() => setAbsOpen(true)}><Palmtree className="h-4 w-4" />Trece în concediu</Button>}
           <Button onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" />Modifică</Button>
           {e.user_id !== s.user?.id && <Button variant="ghost" onClick={() => setRemoveOpen(true)}><UserMinus className="h-4 w-4" />Elimină / șterge</Button>}
         </>} />
@@ -180,7 +181,8 @@ function AbsenceForm({ employee, onClose, onSaved }: { employee: Employee; onClo
   async function save() {
     if (end < start) { setError("Data de sfârșit trebuie să fie după data de început."); return; }
     setBusy(true); setError(null);
-    const { error } = await supabase().from("absences").insert({ company_id: employee.company_id, employee_id: employee.id, type, start_date: start, end_date: end, note: note.trim() || null });
+    // prin funcția din baza de date: se anulează și alocările din planning din zilele respective
+    const { error } = await supabase().rpc("move_to_absence", { p_employee: employee.id, p_date: start, p_type: type, p_until: end, p_note: note.trim() || null });
     setBusy(false);
     if (error) { setError(humanError(error)); return; }
     onSaved();
@@ -188,6 +190,7 @@ function AbsenceForm({ employee, onClose, onSaved }: { employee: Employee; onClo
   return (
     <Modal open onClose={onClose} title={`Absență — ${employee.full_name}`} footer={<><Button onClick={onClose}>Renunță</Button><Button variant="primary" onClick={save} loading={busy}>Salvează</Button></>}>
       <div className="space-y-4">
+        <p className="text-sm text-slate-600">Alocările lui din planning din aceste zile se anulează automat, iar el primește notificare.</p>
         <Field label="Tip">
           <Select value={type} onChange={(e) => setType(e.target.value as AbsenceType)}>
             {Object.entries(ABSENCE_TYPE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

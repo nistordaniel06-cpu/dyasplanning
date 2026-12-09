@@ -145,6 +145,7 @@ export function TimeEntryForm({ entry, prefill, employees, projects, tasks, assi
           <Field label="Sfârșit"><Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} disabled={!canEdit} /></Field>
           <Field label="Pauze (min)" hint="neplătite"><Input type="number" min={0} step={5} inputMode="numeric" value={breakMin} onChange={(e) => setBreakMin(e.target.value)} disabled={!canEdit} /></Field>
         </div>
+        {!isAdmin && <p className="text-xs text-slate-500">Dacă ești în planning pe lucrarea asta, se salvează orele din program (ex. 8:00–16:30). Altfel orele se rotunjesc la jumătate de oră.</p>}
         {shift?.overnight && v.ok && <Notice tone="blue">Tura trece peste miezul nopții — se termină pe {localDate(shift.endsAt, tz)}.</Notice>}
         <div className="rounded-lg bg-slate-50 p-3 text-sm">
           {v.ok ? <>Timp efectiv lucrat: <strong className="text-base">{formatMinutes(v.minutes)}</strong></> : <span className="font-medium text-red-700">{v.error}</span>}

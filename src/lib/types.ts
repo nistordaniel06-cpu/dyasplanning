@@ -9,6 +9,7 @@ export interface Company {
   id: string;
   fuel_reminders?: boolean;
   currency?: Currency;
+  day_review_hour?: number | null;
   name: string;
   timezone: string;
   travel_buffer_minutes: number;
@@ -176,6 +177,8 @@ export interface TimeEntry {
   project_id: string;
   task_id: string | null;
   assignment_id: string | null;
+  clock_started_at?: string | null;
+  clock_ended_at?: string | null;
   started_at: string;
   ended_at: string;
   break_minutes: number;

@@ -17,8 +17,8 @@ select tst.expect_error($$select clock_in(tst.id('p1'))$$, 'deja o tură');
 select tst.expect_error($$insert into time_clocks(company_id, employee_id, project_id, started_at) values (tst.id('c1'), tst.id('ion'), tst.id('p1'), now())$$, 'permission denied');
 select clock_out(60, 'Gata pe azi', 44.431, 26.101, 12, 'Strada Șantierului 1, București') as te \gset
 select tst.assert((select count(*) from time_clocks) = 0, 'tura s-a închis');
-select tst.assert((select status = 'trimis' and source = 'buton' and break_minutes = 60 and worked_minutes between 479 and 481
-  and start_address like 'Strada Șantierului%' and end_lat = 44.431 from time_entries where id = :'te'), 'pontaj creat: 9h − 60 min = 8h, cu locațiile');
+select tst.assert((select status = 'trimis' and source = 'buton' and break_minutes = 60 and worked_minutes = 600 and clock_started_at is not null
+  and start_address like 'Strada Șantierului%' and end_lat = 44.431 from time_entries where id = :'te'), 'pontaj creat cu orele din program (11h − 60 min = 10h), cu locațiile');
 select tst.expect_error($$select clock_out()$$, 'nicio tură');
 -- ora venită de pe telefon, implauzibilă → ora serverului
 select clock_in(tst.id('p1'), null, null, null, null, null, null, now() - interval '10 days');
