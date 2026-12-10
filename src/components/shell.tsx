@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Activity, Banknote,
+  Activity, Banknote, Wallet,
   BarChart3, Bell, CalendarDays, Car, CalendarRange, ClipboardCheck, Clock, Hammer, LayoutDashboard, LogOut, Menu, MessageCircle, Settings, LifeBuoy, ShieldCheck, Sun, User, Users, X, CheckCheck,
 } from "lucide-react";
 import { UnreadProvider, useUnread } from "@/lib/unread";
@@ -33,6 +33,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/pontaje", label: "Pontaje", icon: ClipboardCheck },
   { href: "/validare", label: "Validare zi", icon: CheckCheck },
   { href: "/avansuri", label: "Avansuri", icon: Banknote },
+  { href: "/salarii", label: "Salarii", icon: Wallet },
   { href: "/rapoarte", label: "Rapoarte", icon: BarChart3 },
   { href: "/masini", label: "Mașini", icon: Car },
   { href: "/utilizare", label: "Utilizare", icon: Activity },

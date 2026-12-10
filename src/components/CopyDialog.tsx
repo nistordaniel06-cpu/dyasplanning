@@ -8,7 +8,7 @@ import { loadAbsences, loadAssignments } from "@/lib/data";
 import { findConflicts } from "@/lib/conflicts";
 import { addDays, diffDays, localDate, localTime, moveToDate, rangeUtc, shortDate, startOfWeek } from "@/lib/time";
 import type { Absence, Assignment, Employee, Project, Task } from "@/lib/types";
-import { Badge, Button, ErrorBox, Field, Input, Loading, Modal, Notice } from "./ui";
+import { Badge, Button, ErrorBox, Field, Input, Loading, Modal, Notice, Select } from "./ui";
 
 /** Copierea unei zile sau săptămâni, cu previzualizare și verificarea conflictelor. */
 export function CopyDialog({ mode, from, to, source, refs, onClose, onDone }: {
@@ -18,12 +18,14 @@ export function CopyDialog({ mode, from, to, source, refs, onClose, onDone }: {
 }) {
   const { tz, company, membership } = useSession();
   const [target, setTarget] = useState(mode === "zi" ? addDays(from, 1) : addDays(from, 7));
+  const [times, setTimes] = useState(1); // săptămâna: copiată în 1–8 săptămâni la rând
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const targetStart = mode === "saptamana" ? startOfWeek(target) : target;
   const offset = diffDays(targetStart, from);
-  const targetEnd = addDays(to, offset);
+  const reps = mode === "saptamana" ? times : 1;
+  const targetEnd = addDays(to, offset + (reps - 1) * 7);
 
   const sourceItems = source.filter((a) => a.status !== "anulata" && localDate(a.starts_at, tz) >= from && localDate(a.starts_at, tz) <= to);
 
@@ -35,17 +37,17 @@ export function CopyDialog({ mode, from, to, source, refs, onClose, onDone }: {
 
   const preview = useMemo(() => {
     if (!existing.data || offset === 0) return [];
-    const proposed = sourceItems.map((a) => {
-      const m = moveToDate(a.starts_at, a.ends_at, addDays(localDate(a.starts_at, tz), offset), tz);
-      return { src: a, key: a.id, employee_id: a.employee_id, project_id: a.project_id, starts_at: m.startsAt.toISOString(), ends_at: m.endsAt.toISOString() };
-    });
+    const proposed = Array.from({ length: reps }, (_, k) => sourceItems.map((a) => {
+      const m = moveToDate(a.starts_at, a.ends_at, addDays(localDate(a.starts_at, tz), offset + k * 7), tz);
+      return { src: a, key: `${a.id}:${k}`, employee_id: a.employee_id, project_id: a.project_id, starts_at: m.startsAt.toISOString(), ends_at: m.endsAt.toISOString() };
+    })).flat();
     const conflicts = findConflicts({
       proposed, existing: existing.data.assignments, absences: existing.data.absences, projects: refs.projects, tz,
       travelBufferMinutes: company?.travel_buffer_minutes ?? 30,
       employeeName: (id) => refs.employees.find((e) => e.id === id)?.full_name ?? "",
     });
     return proposed.map((p) => ({ ...p, conflicts: conflicts.filter((c) => c.slotKey === p.key) }));
-  }, [existing.data, sourceItems, offset, tz, refs, company]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [existing.data, sourceItems, offset, reps, tz, refs, company]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ok = preview.filter((p) => !p.conflicts.some((c) => c.blocking));
   const emp = new Map(refs.employees.map((e) => [e.id, e]));
@@ -78,7 +80,14 @@ export function CopyDialog({ mode, from, to, source, refs, onClose, onDone }: {
           hint={mode === "saptamana" ? `Săptămâna țintă: ${shortDate(targetStart)} – ${shortDate(targetEnd)}` : undefined}>
           <Input type="date" value={target} onChange={(e) => e.target.value && setTarget(e.target.value)} />
         </Field>
-        <Notice tone="blue">Se copiază alocările afișate acum (respectând filtrele). Cele cu conflicte sunt sărite automat; restul se salvează ca alocări noi, independente.</Notice>
+        {mode === "saptamana" && (
+          <Field label="De câte ori" hint={reps > 1 ? `Se pune aceeași săptămână în ${reps} săptămâni la rând, până pe ${shortDate(targetEnd)}.` : "Doar în săptămâna aleasă."}>
+            <Select value={String(times)} onChange={(e) => setTimes(Number(e.target.value))} aria-label="De câte ori">
+              {[1, 2, 3, 4, 5, 6, 8].map((n) => <option key={n} value={n}>{n === 1 ? "o săptămână" : `${n} săptămâni la rând`}</option>)}
+            </Select>
+          </Field>
+        )}
+        <Notice tone="blue">Se copiază alocările afișate acum (respectând filtrele). Cele cu conflicte — de exemplu cine e în concediu sau e deja alocat — sunt sărite automat; restul se salvează ca alocări noi, independente.</Notice>
         {offset === 0 && <Notice tone="amber">Alege altă {mode === "zi" ? "zi" : "săptămână"} decât cea sursă.</Notice>}
         {existing.error && <ErrorBox message={existing.error} onRetry={existing.reload} />}
         {existing.loading && <Loading label="Verific programul țintă…" />}
