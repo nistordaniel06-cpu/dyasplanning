@@ -2,16 +2,17 @@
 // Avansuri din salariu — administratorul firmei aprobă / refuză cererile și vede totalurile
 // pe fiecare angajat, pe lună sau pe săptămână.
 import { Fragment, useMemo, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, Plus, Trash2, X } from "lucide-react";
 import { RequireRole } from "@/components/shell";
-import { Button, Card, Empty, ErrorBox, Field, Loading, Modal, Notice, PageHeader, Select, StatusBadge, Tabs, Textarea } from "@/components/ui";
+import { Button, Card, Empty, ErrorBox, Field, Input, Loading, Modal, Notice, PageHeader, Select, StatusBadge, Tabs, Textarea } from "@/components/ui";
 import { PeriodPicker, presetRange, type Preset } from "@/components/PeriodPicker";
 import { useSession } from "@/lib/session";
 import { useQuery, must } from "@/lib/useQuery";
 import { supabase } from "@/lib/supabase/client";
 import { humanError } from "@/lib/errors";
+import { tr } from "@/lib/i18n";
 import { byId, loadEmployees } from "@/lib/data";
-import { ADVANCE_STATUS, advanceDate, money, summarize, totals, type Bucket } from "@/lib/advances";
+import { ADVANCE_STATUS, advanceDate, money, parseAmount, summarize, totals, type Bucket } from "@/lib/advances";
 import { addMonths, localTime, prettyDate, startOfMonth, todayIn } from "@/lib/time";
 import type { AdvanceStatus, Employee, SalaryAdvance } from "@/lib/types";
 
@@ -40,10 +41,18 @@ function Avansuri() {
   const [bucket, setBucket] = useState<Bucket>("luna");
   const [deciding, setDeciding] = useState<{ a: SalaryAdvance; approve: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
 
   const d = q.data;
   const empById = useMemo(() => byId<Employee>(d?.employees ?? []), [d]);
   const name = (id: string) => empById.get(id)?.full_name ?? "Angajat șters";
+  async function remove(a: SalaryAdvance) {
+    if (!confirm(tr(`Ștergi avansul de ${money(a.amount, a.currency)} al lui ${name(a.employee_id)}? Dispare și din Salarii.`))) return;
+    const { error } = await supabase().rpc("delete_salary_advance", { p_id: a.id });
+    if (error) { setError(humanError(error)); return; }
+    setDone(null); await q.reload();
+  }
   const all = d?.advances ?? [];
   const pending = all.filter((a) => a.status === "in_asteptare").sort((x, y) => x.created_at.localeCompare(y.created_at));
   const [from, to] = presetRange(preset, tz, custom);
@@ -58,8 +67,10 @@ function Avansuri() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Avansuri din salariu" subtitle="Cererile de avans trimise de angajați. Aprobi sau refuzi, iar angajatul primește notificare." />
+      <PageHeader title="Avansuri din salariu" subtitle="Cererile de avans trimise de angajați. Aprobi sau refuzi, iar angajatul primește notificare."
+        actions={<Button variant="primary" onClick={() => setAdding(true)} disabled={!d}><Plus className="h-4 w-4" />Adaugă avans</Button>} />
       {error && <ErrorBox message={error} />}
+      {done && <Notice tone="green">{done}</Notice>}
       {q.error && <ErrorBox message={q.error} onRetry={q.reload} />}
       {q.loading && !d && <Loading />}
 
@@ -120,7 +131,9 @@ function Avansuri() {
                         <td className="px-2 py-2 text-slate-700">
                           {a.decided_by_name ?? "—"}{a.decided_at ? `, ${prettyDate(advanceDate({ ...a, created_at: a.decided_at }, tz))}` : ""}
                           {a.admin_note ? <div className="text-slate-500">„{a.admin_note}”</div> : null}
-                          {(a.status === "aprobat" || a.status === "refuzat") && (
+                          {a.added_by_admin && <div className="text-xs text-slate-500">Adăugat de administrator</div>}
+                          <button className="mt-1 block text-xs font-semibold text-red-700 underline" onClick={() => remove(a)}>Șterge</button>
+                          {!a.added_by_admin && (a.status === "aprobat" || a.status === "refuzat") && (
                             <button className="mt-1 block text-xs font-semibold text-orange-700 underline" onClick={() => setDeciding({ a, approve: a.status !== "aprobat" })}>
                               {a.status === "aprobat" ? "Schimbă în refuzat" : "Schimbă în aprobat"}
                             </button>
@@ -174,11 +187,55 @@ function Avansuri() {
         </>
       )}
 
+      {adding && d && (
+        <AddDialog employees={d.employees.filter((e) => e.active)} currency={cur} today={today} onClose={() => setAdding(false)}
+          onDone={async (msg) => { setAdding(false); setError(null); setDone(msg); await q.reload(); }} />
+      )}
+
       {deciding && (
         <DecideDialog a={deciding.a} approve={deciding.approve} who={name(deciding.a.employee_id)} onClose={() => setDeciding(null)}
           onDone={async () => { setDeciding(null); setError(null); await q.reload(); }} onError={setError} />
       )}
     </div>
+  );
+}
+
+function AddDialog({ employees, currency, today, onClose, onDone }: { employees: Employee[]; currency: string; today: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const [emp, setEmp] = useState("");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(today);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const list = [...employees].sort((a, b) => a.full_name.localeCompare(b.full_name, "ro"));
+  async function save() {
+    const n = parseAmount(amount);
+    if (!emp) { setErr("Alege angajatul."); return; }
+    if (n == null) { setErr("Scrie suma corect, de exemplu 500."); return; }
+    setBusy(true); setErr(null);
+    const { error } = await supabase().rpc("admin_add_salary_advance", { p_employee: emp, p_amount: n, p_date: date, p_note: note.trim() || null });
+    setBusy(false);
+    if (error) { setErr(humanError(error)); return; }
+    onDone(`Avansul de ${money(n, currency)} pentru ${list.find((e) => e.id === emp)?.full_name ?? "angajat"} a fost adăugat.`);
+  }
+  return (
+    <Modal open onClose={onClose} title="Adaugă avans"
+      footer={<><Button onClick={onClose}>Renunță</Button><Button variant="primary" onClick={save} loading={busy}><Plus className="h-4 w-4" />Adaugă</Button></>}>
+      <p className="mb-4 text-sm text-slate-600">Pentru avansurile date fără cerere în aplicație. Intră direct ca aprobate și apar la Salarii.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Angajat" className="sm:col-span-2">
+          <Select value={emp} onChange={(e) => setEmp(e.target.value)}>
+            <option value="">Alege angajatul…</option>
+            {list.map((e) => <option key={e.id} value={e.id}>{e.full_name}</option>)}
+          </Select>
+        </Field>
+        <Field label={`Suma (${currency})`}><Input inputMode="decimal" placeholder="ex. 500" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+        <Field label="Data"><Input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} /></Field>
+        <Field label="Notă (opțional)" className="sm:col-span-2"><Textarea rows={2} maxLength={300} placeholder="ex. dat cash, transfer bancar" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      </div>
+      {err && <div className="mt-3"><Notice tone="red">{err}</Notice></div>}
+      <p className="mt-3 text-xs text-slate-500">Angajatul primește notificare că a primit avansul.</p>
+    </Modal>
   );
 }
 

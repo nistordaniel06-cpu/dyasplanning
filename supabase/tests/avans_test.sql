@@ -30,6 +30,17 @@ select tst.assert((select count(*) from salary_advances) >= 2, 'adminul vede toa
 select decide_salary_advance(:'av1', true, 'vineri');
 select tst.assert((select status = 'aprobat' and admin_note = 'vineri' and decided_at is not null from salary_advances where id = :'av1'), 'adminul aprobă');
 select tst.expect_error(format('select decide_salary_advance(%L, false)', :'av2'), 'anulată');
+select admin_add_salary_advance(:'radu', 300, '2026-11-20', 'dat cash') as av3 \gset
+select tst.assert((select status = 'aprobat' and added_by_admin and amount = 300 and admin_note = 'dat cash'
+  and (created_at at time zone 'Europe/Bucharest')::date = '2026-11-20' from salary_advances where id = :'av3'), 'adminul adaugă singur un avans, direct aprobat, la data aleasă');
+select delete_salary_advance(:'av3');
+select tst.assert((select count(*) from salary_advances where id = :'av3') = 0, 'adminul șterge un avans greșit');
+reset role;
+select tst.assert((select count(*) from notifications where title = 'Avans primit 💶') = 1, 'angajatul e anunțat de avansul primit');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a8', false);
+set role authenticated;
+select tst.expect_error(format('select admin_add_salary_advance(%L, 100)', :'radu'), 'Doar administratorul');
+select tst.expect_error(format('select delete_salary_advance(%L)', :'av1'), 'Doar administratorul');
 reset role;
 select tst.assert((select count(*) from notifications where title like 'Avans aprobat%') >= 1, 'angajatul e anunțat de aprobare');
 delete from salary_advances; delete from notifications where user_id in ('00000000-0000-0000-0000-0000000000a7', '00000000-0000-0000-0000-0000000000a8');

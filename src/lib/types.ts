@@ -267,4 +267,5 @@ export interface SalaryAdvance {
   decided_by_name: string | null;
   decided_at: string | null;
   created_at: string;
+  added_by_admin?: boolean;
 }

@@ -1,5 +1,16 @@
 {
 "exact": {
+"Adaugă avans": "Add advance",
+"Alege angajatul.": "Choose the employee.",
+"Alege angajatul…": "Choose the employee…",
+"Notă (opțional)": "Note (optional)",
+"ex. dat cash, transfer bancar": "e.g. cash, bank transfer",
+"Pentru avansurile date fără cerere în aplicație. Intră direct ca aprobate și apar la Salarii.": "For advances given without a request in the app. They are approved directly and appear in Payroll.",
+"Angajatul primește notificare că a primit avansul.": "The employee gets a notification about the advance.",
+"Adăugat de administrator": "Added by the administrator",
+"Avans primit 💶": "Advance received 💶",
+"Doar administratorul firmei poate adăuga avansuri.": "Only the company administrator can add advances.",
+"Alege o dată din ultimul an.": "Choose a date within the last year.",
 "Salarii": "Payroll",
 "Raportul lunar pentru contabil: ore, suplimentare, weekend, absențe, avansuri și rest de plată.": "Monthly report for the accountant: hours, overtime, weekend, absences, advances and amount due.",
 "Luna următoare": "Next month",
@@ -1520,6 +1531,8 @@
 "Scrie numele administratorului.": "Enter the administrator's name."
 },
 "patterns": [
+["^Avansul de (.+) pentru (.+) a fost adăugat\\.$", "The $1 advance for $2 was added."],
+["^Ștergi avansul de (.+) al lui (.+)\\? Dispare și din Salarii\\.$", "Delete the $1 advance of $2? It also disappears from Payroll."],
 ["^(\\d+) săptămâni la rând$", "$1 weeks in a row"],
 ["^Tarif — (.+)$", "Rate — $1"],
 ["^Tarif pe oră \\((lei|EUR)\\)$", "Hourly rate ($1)"],

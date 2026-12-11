@@ -87,7 +87,7 @@ function Avans() {
                 <div className="text-sm text-slate-600">{prettyDate(advanceDate(a, tz))}{a.reason ? ` · ${a.reason}` : ""}</div>
                 {(a.status === "aprobat" || a.status === "refuzat") && (
                   <div className="mt-1 text-sm text-slate-700">
-                    {a.status === "aprobat" ? "Aprobat" : "Refuzat"}{a.decided_by_name ? ` de ${a.decided_by_name}` : ""}
+                    {a.added_by_admin ? "Dat" : a.status === "aprobat" ? "Aprobat" : "Refuzat"}{a.decided_by_name ? ` de ${a.decided_by_name}` : ""}
                     {a.decided_at ? `, ${prettyDate(advanceDate({ ...a, created_at: a.decided_at }, tz))}` : ""}
                     {a.admin_note ? <> — „{a.admin_note}”</> : null}
                   </div>
