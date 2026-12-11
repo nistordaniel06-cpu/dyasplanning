@@ -1,4 +1,5 @@
 "use client";
+import { DemoTab } from "@/components/owner/DemoTab";
 import { localeTag } from "@/lib/lang";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -124,8 +125,8 @@ export default function ProprietarPage() {
   return <Suspense fallback={<Loading />}><Proprietar /></Suspense>;
 }
 
-type Tab = "prezentare" | "firme" | "activitate" | "conectari" | "harta" | "mesaje" | "noutati" | "ajutor" | "anunturi" | "platforma";
-const TABS: Tab[] = ["prezentare", "firme", "activitate", "conectari", "harta", "mesaje", "noutati", "ajutor", "anunturi", "platforma"];
+type Tab = "prezentare" | "demo" | "firme" | "activitate" | "conectari" | "harta" | "mesaje" | "noutati" | "ajutor" | "anunturi" | "platforma";
+const TABS: Tab[] = ["prezentare", "demo", "firme", "activitate", "conectari", "harta", "mesaje", "noutati", "ajutor", "anunturi", "platforma"];
 
 function Proprietar() {
   const sp = useSearchParams();
@@ -142,6 +143,7 @@ function Proprietar() {
       <div className="-mx-4 mb-4 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
         <Tabs value={tab} onChange={setTab} items={[
           { value: "prezentare", label: "Prezentare" },
+          { value: "demo", label: "Demo clienți" },
           { value: "firme", label: "Firme" },
           { value: "activitate", label: "Activitate" },
           { value: "conectari", label: "Conectări" },
@@ -154,6 +156,7 @@ function Proprietar() {
         ]} />
       </div>
       {tab === "prezentare" && <OverviewTab onOpen={(t) => setTab(t)} onCompany={(id) => { setOpenCompany(id); setTab("firme"); }} />}
+      {tab === "demo" && <DemoTab />}
       {tab === "firme" && <CompaniesTab initialOpen={openCompany} onLogins={(id) => { setCompanyFilter(id); setTab("conectari"); }} onUser={setUserId} />}
       {tab === "activitate" && <ActivityTab company={companyFilter} setCompany={setCompanyFilter} onUser={setUserId} />}
       {tab === "conectari" && <LoginsTab company={companyFilter} setCompany={setCompanyFilter} onUser={setUserId} />}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { MessageCircle } from "lucide-react";
+import { Banknote, CalendarDays, CarFront, CheckCheck, Clock, Hammer, MessageCircle, Palmtree, Wallet } from "lucide-react";
 import { DemoPlayer } from "./DemoPlayer";
 
 // Pagina publică de prezentare (fără cont). Datele din capturi sunt fictive.
@@ -36,6 +36,23 @@ const ROLES = [
   { video: "/prezentare/dyas-planning-sefi-de-echipa.mp4", poster: "/prezentare/coperta-sefi.jpg", duration: "44 s", who: "Pentru șefii de echipă",
     title: "Mihai ține ordinea pe șantier", label: "Film pentru șefi de echipă",
     points: ["Vede cine din echipă lucrează azi și unde.", "Actualizează progresul fiecărei sarcini.", "Corectează și validează orele echipei, cu motiv."] },
+];
+
+const FEATURES = [
+  { icon: CalendarDays, title: "Planning pe șantiere", text: "Cine merge unde, la ce oră și ce are de făcut. Copiezi o săptămână întreagă dintr-un clic." },
+  { icon: Clock, title: "Pontaj din telefon", text: "Fiecare își trimite orele din telefon. Rămâne programul stabilit de tine: 8h, nu 7h53." },
+  { icon: CheckCheck, title: "Validare de seară", text: "Primești seara o notificare și aprobi orele întregii echipe dintr-un clic." },
+  { icon: Palmtree, title: "Concedii și medical", text: "Cine lipsește trece în concediu sau medical, fără să refaci planul." },
+  { icon: Banknote, title: "Avansuri", text: "Angajații cer avans din aplicație, tu aprobi sau refuzi. Le poți trece și pe cele date cash." },
+  { icon: Wallet, title: "Salarii pentru contabil", text: "La final de lună: ore normale, suplimentare, weekend, concedii și avansuri, în Excel." },
+  { icon: CarFront, title: "Mașini și foi de parcurs", text: "Șoferul alege mașina, notează km la plecare și la sosire, cu mementouri pentru combustibil." },
+  { icon: Hammer, title: "Lucrări extra cu poză", text: "Ce cere clientul în plus se notează pe loc, cu poză, ca să nu se piardă la decont." },
+];
+
+const START = [
+  { title: "Îți faci firma", text: "Adaugi lucrările și oamenii. Fiecare angajat primește un cod de acces și intră cu telefonul." },
+  { title: "Faci planul", text: "Pui oamenii pe șantiere, pe zile, cu sarcina fiecăruia. Ei primesc notificare." },
+  { title: "Seara verifici", text: "Aprobi orele, iar la final de lună descarci raportul de salarii." },
 ];
 
 const STEPS = [
@@ -98,6 +115,37 @@ export default function PrezentarePage() {
             </article>
           ))}
         </div>
+      </section>
+
+      {/* Tot ce face aplicația */}
+      <section className="bg-slate-50 py-12">
+        <div className="mx-auto max-w-5xl px-5">
+          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Ce face aplicația, pe scurt</h2>
+          <p className="mt-2 text-slate-700">Totul pe telefon, pentru patron, șefi de echipă și angajați.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="rounded-2xl border border-slate-200 bg-white p-5">
+                <f.icon className="h-7 w-7 text-orange-600" aria-hidden />
+                <h3 className="mt-3 font-bold">{f.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">{f.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Cum începi */}
+      <section className="mx-auto max-w-5xl px-5 py-12">
+        <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Cum începi</h2>
+        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+          {START.map((x, i) => (
+            <li key={x.title} className="rounded-2xl border border-orange-200 bg-orange-50/60 p-5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-600 text-lg font-bold text-white" aria-hidden>{i + 1}</span>
+              <h3 className="mt-3 font-bold">{x.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">{x.text}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* Încheiere */}
