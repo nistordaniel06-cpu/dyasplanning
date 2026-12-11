@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Banknote, CalendarDays, CarFront, CheckCheck, Clock, Hammer, MessageCircle, Palmtree, Wallet } from "lucide-react";
+import { Referral } from "./Referral";
 import { DemoPlayer } from "./DemoPlayer";
 
 // Pagina publică de prezentare (fără cont). Datele din capturi sunt fictive.
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website", locale: "ro_RO", url: "/prezentare", siteName: "DYAS Planning", title: "Vezi cine lucrează azi pe fiecare șantier.", description: DESCRIPTION,
     images: [{ url: "/prezentare/og.jpg", width: 1200, height: 630, alt: "Planul zilei în DYAS Planning: două șantiere, trei oameni, fiecare cu sarcina lui" }],
-    videos: [{ url: VIDEO, type: "video/mp4", width: 1920, height: 1080 }],
+    videos: [{ url: "/prezentare/dyas-pe-santier.mp4", type: "video/mp4", width: 540, height: 960 }],
   },
   twitter: { card: "summary_large_image", title: "Vezi cine lucrează azi pe fiecare șantier.", description: DESCRIPTION, images: ["/prezentare/og.jpg"] },
 };
@@ -70,16 +71,19 @@ export default function PrezentarePage() {
         <span className="text-lg font-extrabold tracking-tight">DYAS Planning</span>
       </header>
 
-      {/* Primul ecran: ce face aplicația + filmul */}
-      <section className="mx-auto max-w-5xl px-5 pb-12 pt-8 sm:pt-12">
-        <p className="mb-3 text-sm font-bold uppercase tracking-wide text-orange-700">Planificare pentru firme de construcții</p>
-        <h1 className="text-[2.15rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">Vezi cine lucrează azi pe fiecare șantier.</h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-700">
-          În 1 minut: împarți oamenii pe două șantiere, dai fiecăruia sarcina lui și verifici seara câte ore a lucrat fiecare, pe ce lucrare.
-        </p>
-        <div className="mt-6"><DemoPlayer src={VIDEO} poster="/prezentare/coperta.jpg" duration={DURATION} /></div>
+      <section className="mt-5 bg-[#132323] text-white">
+        <div className="mx-auto grid max-w-5xl items-center gap-8 px-5 py-8 sm:grid-cols-[1fr_290px] sm:py-12">
+          <div><p className="font-bold text-orange-300">Pentru firme de construcții</p>
+          <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-6xl">„Eu unde merg azi?”</h1>
+          <p className="mt-4 max-w-lg text-lg text-slate-200">Două șantiere, trei oameni. Dimineața le dai planul pe telefon. Seara vezi orele lucrate de fiecare.</p>
+          <a href="#demonstratie" className="mt-5 inline-block rounded-xl bg-white px-5 py-3 font-bold text-slate-900">Cere o demonstrație</a>
+          <a href="/prezentare/dyas-pe-santier.mp4" download className="ml-4 inline-block py-3 text-sm text-orange-200 underline">Descarcă filmul</a></div>
+          <video className="mx-auto aspect-[9/16] w-full max-w-[290px] rounded-2xl" controls playsInline preload="none" poster="/prezentare/coperta-santier.jpg" aria-label="O zi pe șantier în 32 de secunde, cu text în română și muzică"><source src="/prezentare/dyas-pe-santier.mp4" type="video/mp4" /></video>
+        </div>
       </section>
-
+      <Referral />
+      <details className="mx-auto max-w-5xl px-5 py-5"><summary className="cursor-pointer font-bold">Vezi demonstrația completă · 1 minut</summary>
+        <DemoPlayer src={VIDEO} poster="/prezentare/coperta.jpg" duration={DURATION} /></details>
       {/* O zi cu DYAS Planning */}
       <section className="bg-orange-50/60 py-12">
         <div className="mx-auto max-w-5xl px-5">
@@ -158,14 +162,9 @@ export default function PrezentarePage() {
             <MessageCircle className="h-6 w-6" aria-hidden />Cere o demonstrație pentru firma mea
           </a>
         ) : (
-          <div className="mt-7">
-            <span aria-disabled="true" className="inline-flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-2xl bg-slate-200 px-6 py-4 text-lg font-bold text-slate-500 sm:w-auto">
-              <MessageCircle className="h-6 w-6" aria-hidden />Cere o demonstrație pentru firma mea
-            </span>
-            <p className="mt-2 text-sm text-slate-500">Contactul de vânzări nu e încă setat.</p>
-          </div>
+          <a href="#demonstratie" className="mt-6 inline-block rounded-xl bg-orange-700 px-5 py-3 font-bold text-white">Cere o demonstrație</a>
         )}
-        <p className="mt-4 text-sm text-slate-500">Se deschide WhatsApp cu mesajul pregătit; îl trimiți tu.</p>
+        {wa && <p className="mt-4 text-sm text-slate-500">Se deschide WhatsApp cu mesajul pregătit.</p>}
       </section>
 
       <footer className="border-t border-slate-100 py-6 text-center text-sm text-slate-500">DYAS Planning · planificare și pontaj pentru construcții</footer>

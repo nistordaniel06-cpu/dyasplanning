@@ -1,4 +1,5 @@
 "use client";
+import { Referrals } from "@/components/owner/Referrals";
 import { DemoTab } from "@/components/owner/DemoTab";
 import { localeTag } from "@/lib/lang";
 import { Suspense, useMemo, useState } from "react";
@@ -156,7 +157,7 @@ function Proprietar() {
         ]} />
       </div>
       {tab === "prezentare" && <OverviewTab onOpen={(t) => setTab(t)} onCompany={(id) => { setOpenCompany(id); setTab("firme"); }} />}
-      {tab === "demo" && <DemoTab />}
+      {tab === "demo" && <div className="space-y-6"><Referrals /><DemoTab /></div>}
       {tab === "firme" && <CompaniesTab initialOpen={openCompany} onLogins={(id) => { setCompanyFilter(id); setTab("conectari"); }} onUser={setUserId} />}
       {tab === "activitate" && <ActivityTab company={companyFilter} setCompany={setCompanyFilter} onUser={setUserId} />}
       {tab === "conectari" && <LoginsTab company={companyFilter} setCompany={setCompanyFilter} onUser={setUserId} />}
