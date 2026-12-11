@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website", locale: "ro_RO", url: "/prezentare", siteName: "DYAS Planning", title: "Vezi cine lucrează azi pe fiecare șantier.", description: DESCRIPTION,
     images: [{ url: "/prezentare/og.jpg", width: 1200, height: 630, alt: "Planul zilei în DYAS Planning: două șantiere, trei oameni, fiecare cu sarcina lui" }],
-    videos: [{ url: "/prezentare/dyas-pe-santier.mp4", type: "video/mp4", width: 540, height: 960 }],
+    videos: [{ url: "/prezentare/dyas-pe-santier.mp4?v=2", type: "video/mp4", width: 540, height: 960 }],
   },
   twitter: { card: "summary_large_image", title: "Vezi cine lucrează azi pe fiecare șantier.", description: DESCRIPTION, images: ["/prezentare/og.jpg"] },
 };
@@ -77,8 +77,8 @@ export default function PrezentarePage() {
           <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-6xl">„Eu unde merg azi?”</h1>
           <p className="mt-4 max-w-lg text-lg text-slate-200">Două șantiere, trei oameni. Dimineața le dai planul pe telefon. Seara vezi orele lucrate de fiecare.</p>
           <a href="#demonstratie" className="mt-5 inline-block rounded-xl bg-white px-5 py-3 font-bold text-slate-900">Cere o demonstrație</a>
-          <a href="/prezentare/dyas-pe-santier.mp4" download className="ml-4 inline-block py-3 text-sm text-orange-200 underline">Descarcă filmul</a></div>
-          <video className="mx-auto aspect-[9/16] w-full max-w-[290px] rounded-2xl" controls playsInline preload="none" poster="/prezentare/coperta-santier.jpg" aria-label="O zi pe șantier în 32 de secunde, cu text în română și muzică"><source src="/prezentare/dyas-pe-santier.mp4" type="video/mp4" /></video>
+          <a href="/prezentare/dyas-pe-santier.mp4?v=2" download className="ml-4 inline-block py-3 text-sm text-orange-200 underline">Descarcă filmul</a></div>
+          <video className="mx-auto aspect-[9/16] w-full max-w-[290px] rounded-2xl" controls playsInline preload="none" poster="/prezentare/coperta-santier.jpg" aria-label="O zi pe șantier în 32 de secunde, cu text în română și muzică"><source src="/prezentare/dyas-pe-santier.mp4?v=2" type="video/mp4" /></video>
         </div>
       </section>
       <Referral />
